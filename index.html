@@ -196,6 +196,17 @@ function weekBar() {
    <div class="legend"><span><i style="background:var(--primary)"></i>Read (number = readings)</span><span><i style="background:var(--almost-bg);border:1.5px solid var(--almost)"></i>Missed</span></div>
   </section>`;
 }
+let enVoice = null;
+function pickVoice() {
+  try { const vs = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+    const pref = ['Samantha','Google US English','Microsoft Aria','Microsoft Jenny','Alex','Karen','Daniel'];
+    enVoice = pref.map(n => vs.find(v => v.name.indexOf(n) === 0)).find(Boolean) || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0] || null; } catch(e) {}
+}
+try { if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } } catch(e) {}
+function sayWord(t) {
+  try { const s = window.speechSynthesis; if (!s) return; s.cancel();
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.8; if (enVoice) u.voice = enVoice; s.speak(u); } catch(e) {}
+}
 function home() {
   closeOutside = null; dictUI = null;
   const lvl = Number(store._level || 1);
@@ -204,8 +215,8 @@ function home() {
   view.innerHTML = weekBar() + `
   <section class="hero">
    <h1>Read a little every day</h1>
-   <p>Short texts from real life: notices, messages, profiles and adverts. Tap a dotted word to see it in Dari, answer three questions, then write.</p>
-   <p class="dari">هر روز کمی بخوانید. روی کلمه‌های نقطه‌دار بزنید تا معنای دری را ببینید.</p>
+   <p>Short texts from real life: notices, messages, profiles and adverts. Tap a dotted word to hear it and see it in Dari, answer three questions, then write.</p>
+   <p class="dari">هر روز کمی بخوانید. روی کلمه‌های نقطه‌دار بزنید تا تلفظ و معنای دری را ببینید.</p>
   </section>
   <div class="tabs" role="group" aria-label="Level">${LEVELS.map(l => `<button class="tab" data-l="${l.n}" aria-pressed="${l.n===lvl}" ${l.ready?'':'disabled'}>Level ${l.n}${l.ready?'':' · soon'}</button>`).join('')}</div>
   <p class="lvlnote">Level ${lvl} · texts of about ${LEVELS[lvl-1].words} words · ${doneCount} of ${items.length} read</p>
@@ -225,7 +236,7 @@ function reading(r) {
    <button class="back" id="bk">‹ All readings</button>
    <div class="label">${esc(r.genre)} · <span class="dari">${esc(r.genreDari)}</span></div>
    <h1>${esc(r.title)}</h1>
-   <div class="tools"><button class="btn ghost" id="listen">▶ Listen</button><span class="hint">Tap a dotted word for Dari.</span></div>
+   <div class="tools"><button class="btn ghost" id="listen">▶ Listen</button><span class="hint">Tap a dotted word to hear it and see it in Dari.</span></div>
    <div class="paper" id="paper">${r.paras.map(renderPara).join('')}</div>
 
    <h2 class="sec">Read it aloud</h2>
@@ -262,6 +273,7 @@ function reading(r) {
     const b = e.target.closest('.w'); if (!b) return;
     if (open && open.btn === b) { closePop(); return; }
     closePop();
+    sayWord(b.dataset.en || b.textContent);
     const pop = document.createElement('div'); pop.className = 'pop'; pop.setAttribute('role','status');
     pop.innerHTML = `<div class="dari">${esc(b.dataset.da)}</div><div class="en">${esc(b.dataset.en)}</div>`;
     paper.appendChild(pop);
